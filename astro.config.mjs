@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import icon from 'astro-icon';
 import evento from './src/data/valida-yumbo-2026/evento.json' with { type: 'json' };
+import premio from './src/data/premio-oro-2026/premio.json' with { type: 'json' };
 
 export default defineConfig({
   site: 'https://clubdeportivotrochayruta.org',
@@ -25,7 +26,10 @@ export default defineConfig({
       filter: (page) =>
         !page.includes('/enlaces') &&
         !page.includes('/equipo') &&
-        (evento.published || !page.includes(`/${evento.slug}`)),
+        (evento.published || !page.includes(`/${evento.slug}`)) &&
+        // Votación del Premio de Oro: mismo interruptor (`published` en
+        // `src/data/premio-oro-2026/premio.json`), que la página también lee para su `noindex`.
+        (premio.published || !page.includes(`/${premio.slug}`)),
     }),
     icon({
       include: {
@@ -36,6 +40,14 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // En `npm run dev` no hay PHP: el voto se reenvía a un servidor local
+    // (`php -S localhost:8080 -t public`, ver scripts/premio-oro/README.md).
+    // Solo afecta al servidor de desarrollo; el build no lo usa.
+    server: {
+      proxy: {
+        '/api/premio-oro/vote.php': process.env.PREMIO_ORO_DEV_API ?? 'http://localhost:8080',
+      },
+    },
   },
 
   image: {
@@ -57,6 +69,13 @@ export default defineConfig({
         optional: true,
       }),
       PUBLIC_CLOUDINARY_CLOUD_NAME: envField.string({
+        context: 'client',
+        access: 'public',
+        optional: true,
+      }),
+      // Client ID OAuth (tipo «Web») de Google Identity Services para la votación
+      // del Premio de Oro. Sin él, la página muestra «votación no disponible».
+      PUBLIC_GOOGLE_CLIENT_ID: envField.string({
         context: 'client',
         access: 'public',
         optional: true,

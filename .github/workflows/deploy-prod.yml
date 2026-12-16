@@ -18,6 +18,7 @@
 #   PUBLIC_WEB3FORMS_KEY          → API key de Web3Forms
 #   PUBLIC_CLOUDINARY_CLOUD_NAME  → Cloud name de Cloudinary
 #   PUBLIC_GA4_MEASUREMENT_ID     → Measurement ID GA4 (G-XXXXXXXXXX)
+#   PUBLIC_GOOGLE_CLIENT_ID       → OAuth Client ID (votación del Premio de Oro)
 #
 # Secrets requeridos en Environment production:
 #   FTP_SERVER    → hostname FTP de producción (Hostinger)
@@ -74,6 +75,7 @@ jobs:
           PUBLIC_WEB3FORMS_KEY: ${{ vars.PUBLIC_WEB3FORMS_KEY }}
           PUBLIC_CLOUDINARY_CLOUD_NAME: ${{ vars.PUBLIC_CLOUDINARY_CLOUD_NAME }}
           PUBLIC_GA4_MEASUREMENT_ID: ${{ vars.PUBLIC_GA4_MEASUREMENT_ID }}
+          PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.PUBLIC_GOOGLE_CLIENT_ID }}
 
       # ── 5. Setup lftp ─────────────────────────────────────
       # SamKirkland/FTP-Deploy-Action fallaba consistentemente con

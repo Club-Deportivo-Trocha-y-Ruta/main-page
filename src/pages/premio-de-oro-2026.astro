@@ -1,0 +1,419 @@
+---
+/**
+ * /premio-de-oro-2026 — votación pública del Premio Trocha y Ruta de Oro.
+ *
+ * Una cuenta de Google = un voto por uno de los deportistas nominados (menores
+ * de edad; el club tiene autorización para sus piezas). La página es estática:
+ * la votación la hace la island GoldenAwardVote contra
+ * public/api/premio-oro/vote.php, que es quien decide de verdad si la ventana
+ * está abierta y si la cuenta ya votó (lista cerrada en /api/premio-oro/poll.json).
+ *
+ * Todo texto sobre los deportistas sale de src/data/premio-oro-2026/premio.json
+ * (validado con premioSchema en el build): nombre, categoría y palmarés tal cual
+ * las piezas aprobadas, sin adornos. Mientras published sea false, la página
+ * sale con noindex y fuera del sitemap (astro.config.mjs).
+ *
+ * Orden y tonos:
+ *   1. Escenario (siempre oscuro, en ambos temas): apertura con el título a la
+ *      manera de las piezas —negro, dorado metálico, mayúsculas en cursiva—, los
+ *      tres pasos y, debajo, la island con las cuatro candidaturas. Va en una
+ *      sola sección para que la hoja inferior de la island (sticky) tenga todo
+ *      el recorrido de las tarjetas; SectionShell con scrollDriven recorta con
+ *      overflow-clip, que a diferencia de overflow-hidden no rompe el sticky.
+ *   2. Cierre (muted, sigue al tema): los resultados se anuncian en la
+ *      premiación, compartir y la política de datos.
+ *
+ * Los tokens dorados son locales (--oro-*, en el <style is:global> de abajo,
+ * con prefijo propio): no existen en global.css ni pisan la escala de Tailwind.
+ * El <style> es global porque la island (React) pinta su marcado fuera del
+ * scope de Astro; el prefijo premio- lo aísla del resto del sitio.
+ */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { Icon } from 'astro-icon/components';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import SectionShell from '@components/editorial/SectionShell.astro';
+import SectionIntro from '@components/editorial/SectionIntro.astro';
+import WhatsappShareButton from '@components/common/WhatsappShareButton.astro';
+import GoldenAwardVote from '@components/interactive/GoldenAwardVote.tsx';
+import { SITE } from '@lib/constants';
+import { formatColombiaDateTime, splitAwardTitle } from '@lib/golden-award';
+import { premioSchema } from '@lib/schemas';
+import premioJson from '../data/premio-oro-2026/premio.json';
+
+// parse() en el build: un JSON mal formado tumba el deploy con el campo que falla.
+const premio = premioSchema.parse(premioJson);
+const pageUrl = new URL('/' + premio.slug, SITE.url).href;
+
+const pieces = import.meta.glob<{ default: ImageMetadata }>(
+  '../assets/images/premio-oro-2026/*.{webp,jpg,png}',
+  { eager: true },
+);
+
+function pieceFor(file: string): ImageMetadata {
+  const mod = pieces['../assets/images/premio-oro-2026/' + file];
+  if (!mod) throw new Error('premio.json: falta src/assets/images/premio-oro-2026/' + file);
+  return mod.default;
+}
+
+// Ancho de la pieza en cada corte de la grilla de la island: 40 % de la tarjeta
+// horizontal en móvil, dos columnas desde sm y cuatro desde lg (máx. 1280 px).
+const CARD_SIZES =
+  '(min-width: 1280px) 290px, (min-width: 1024px) calc((100vw - 8.5rem) / 4), (min-width: 640px) calc((100vw - 4.5rem) / 2), calc((100vw - 3.5rem) * 0.4)';
+const CARD_WIDTHS = [160, 240, 320, 480, 640, 800];
+
+// La island no puede importar astro:assets: recibe las URLs ya optimizadas.
+const candidates = await Promise.all(
+  premio.candidates.map(async (c) => {
+    const meta = pieceFor(c.image);
+    const img = await getImage({
+      src: meta,
+      widths: CARD_WIDTHS.filter((w) => w <= meta.width),
+      sizes: CARD_SIZES,
+      format: 'webp',
+      // Las piezas son muy cargadas (texto, destellos): a 72 la de 480 px baja
+      // de ~98 a ~70 kB sin que se note en una tarjeta.
+      quality: 72,
+    });
+    return {
+      id: c.id,
+      firstName: c.firstName,
+      lastName: c.lastName,
+      shortName: c.shortName,
+      category: c.category,
+      record: c.record,
+      image: {
+        src: img.src,
+        srcSet: img.srcSet.attribute,
+        sizes: CARD_SIZES,
+        width: meta.width,
+        height: meta.height,
+      },
+    };
+  }),
+);
+
+// Vista previa al compartir: la pieza del primer candidato del JSON, en JPEG
+// (el formato que todas las apps de mensajería muestran).
+const ogPiece = pieceFor(premio.candidates[0].image);
+const OG_WIDTH = 720;
+const og = await getImage({ src: ogPiece, width: OG_WIDTH, format: 'jpeg', quality: 76 });
+const ogHeight = Math.round((OG_WIDTH * ogPiece.height) / ogPiece.width);
+
+const title = splitAwardTitle(premio.title);
+const closesLabel = formatColombiaDateTime(premio.closesAt);
+const description =
+  premio.tagline +
+  '. Vota por uno de los ' +
+  premio.candidates.length +
+  ' nominados del Club Deportivo Trocha y Ruta: una cuenta de Google, un voto. La votación cierra el ' +
+  closesLabel +
+  '.';
+
+const steps = [
+  { title: 'Elige', text: 'Toca la tarjeta de tu deportista.' },
+  { title: 'Confirma con Google', text: 'Una cuenta, un voto.' },
+  { title: '¡Listo!', text: 'Tu voto queda registrado.' },
+];
+---
+
+<BaseLayout
+  title={premio.title}
+  description={description}
+  ogImage={og.src}
+  ogImageWidth={OG_WIDTH}
+  ogImageHeight={ogHeight}
+  noindex={!premio.published}
+>
+  <div class="premio-root">
+    <SectionShell
+      tone="dark"
+      width="wide"
+      spacing="none"
+      labelledby="premio-titulo"
+      class="premio-stage"
+      innerClass="pt-10 pb-16 sm:pt-14 md:pt-20 md:pb-24"
+      scrollDriven
+    >
+      <div class="premio-streaks sda-parallax-slow" aria-hidden="true"></div>
+
+      <div class="grid gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:gap-16">
+        <div>
+          <h1 id="premio-titulo" class="premio-title">
+            {
+              title.eyebrow && (
+                <span class="premio-title-eyebrow">
+                  <Icon name="ph:trophy-fill" class="size-5 shrink-0" aria-hidden="true" />
+                  {title.eyebrow}
+                </span>
+              )
+            }
+            <span class="premio-title-name">{title.name}</span>
+            {
+              title.accent && (
+                <span class="premio-title-accent premio-gold-text">{title.accent}</span>
+              )
+            }
+            {title.year && <span class="premio-title-year">{title.year}</span>}
+          </h1>
+          <p class="premio-tagline mt-6 text-lg font-semibold text-white/85 italic sm:text-xl">
+            {premio.tagline}
+          </p>
+        </div>
+
+        <aside
+          aria-labelledby="premio-como"
+          class="rounded-[1.75rem] border border-white/12 bg-white/[0.04] p-5 backdrop-blur-sm sm:p-7"
+        >
+          <h2
+            id="premio-como"
+            class="text-xs font-bold tracking-[0.24em] text-(--oro-300) uppercase"
+          >
+            Cómo votar
+          </h2>
+          <ol class="mt-5 space-y-4">
+            {
+              steps.map((step, i) => (
+                <li class="flex items-start gap-4">
+                  <span class="premio-step-num premio-gold-text" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span>
+                    <strong class="font-display block text-lg leading-tight text-white">
+                      {step.title}
+                    </strong>
+                    <span class="text-white/75">{step.text}</span>
+                  </span>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="mt-6 border-t border-white/12 pt-5 text-white/75">
+            La votación cierra el
+            <strong class="block text-lg font-bold text-white">{closesLabel}</strong>
+            <span class="text-sm">Hora de Colombia</span>
+          </p>
+        </aside>
+      </div>
+
+      <div class="premio-divider my-12 md:my-16" aria-hidden="true"></div>
+
+      <noscript>
+        <p class="mb-6 rounded-3xl border-2 border-(--oro-400) p-5 text-white">
+          Para votar necesitas activar JavaScript en tu navegador. Sin él puedes ver a los
+          nominados, pero no confirmar tu voto con Google.
+        </p>
+      </noscript>
+
+      <GoldenAwardVote
+        client:visible
+        pollId={premio.pollId}
+        opensAt={premio.opensAt}
+        closesAt={premio.closesAt}
+        candidates={candidates}
+        pageUrl={pageUrl}
+        title={premio.title}
+      />
+    </SectionShell>
+
+    <SectionShell tone="muted" width="narrow" spacing="compact" labelledby="premio-cierre">
+      <SectionIntro
+        id="premio-cierre"
+        eyebrow={premio.title}
+        eyebrowIcon="ph:trophy"
+        title="Los resultados se anuncian en la premiación"
+        lead="Usamos tu cuenta de Google solo para que cada persona vote una vez. No guardamos tu correo, nombre ni foto."
+        align="center"
+        tone="muted"
+      />
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+        <WhatsappShareButton title={premio.title} url={pageUrl} />
+        <a
+          href="/politica-de-tratamiento-de-datos"
+          class="text-primary-deep focus-visible:outline-primary-deep inline-flex min-h-11 items-center gap-1.5 font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          Política de tratamiento de datos
+        </a>
+      </div>
+    </SectionShell>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  /* Tokens dorados de esta página (y de la island que monta). Nombres propios
+     con prefijo: no tocan la escala de Tailwind ni los tokens de global.css. */
+  .premio-root {
+    --oro-100: #fff6d8;
+    --oro-200: #f9e3a1;
+    --oro-300: #f5d27a;
+    --oro-400: #efbf47;
+    --oro-500: #d9a521;
+    --oro-600: #b07d12;
+    --oro-ink: #0b0b0d;
+    --oro-panel: #151518;
+  }
+
+  /* El escenario es negro en los dos temas, como las piezas. Gana a la utilidad
+     bg-surface-dark de SectionShell porque esta regla no está en una capa. */
+  .premio-stage {
+    background-color: var(--oro-ink);
+    background-image:
+      radial-gradient(70% 45% at 92% 0%, rgb(239 191 71 / 0.22), transparent 70%),
+      radial-gradient(55% 30% at 0% 30%, rgb(239 191 71 / 0.07), transparent 70%);
+  }
+
+  /* Los trazos diagonales de las piezas: decorativos, detrás del contenido. */
+  .premio-streaks {
+    position: absolute;
+    inset: -2rem 0 auto;
+    z-index: -1;
+    height: 46rem;
+    pointer-events: none;
+    background-image:
+      linear-gradient(
+        118deg,
+        transparent 61%,
+        rgb(239 191 71 / 0.2) 61% 61.6%,
+        transparent 61.6% 64%,
+        rgb(239 191 71 / 0.1) 64% 67.5%,
+        transparent 67.5% 70%,
+        rgb(239 191 71 / 0.16) 70% 70.4%,
+        transparent 70.4%
+      ),
+      repeating-linear-gradient(
+        118deg,
+        transparent 0 44px,
+        rgb(239 191 71 / 0.07) 44px 45px,
+        transparent 45px 132px
+      );
+    mask-image: radial-gradient(80% 75% at 85% 15%, #000 25%, transparent 78%);
+  }
+
+  .premio-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+    line-height: 0.92;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  .premio-title-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.1rem;
+    font-size: 0.85rem;
+    font-style: normal;
+    letter-spacing: 0.42em;
+    color: var(--oro-300);
+  }
+
+  .premio-title-name {
+    display: block;
+    /* Tope pensado para que «Trocha y Ruta» quepa en una línea en la columna
+       de la apertura de escritorio (~660 px). */
+    font-size: clamp(2.05rem, 9.2vw, 4.25rem);
+  }
+
+  .premio-title-accent {
+    display: block;
+    /* La cursiva sobresale a la derecha: sin este aire, background-clip la corta. */
+    padding-right: 0.1em;
+    font-size: clamp(3.4rem, 19.5vw, 9.75rem);
+    line-height: 0.88;
+  }
+
+  .premio-title-year {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 30rem;
+    margin-top: 1rem;
+    font-size: clamp(1.15rem, 4.8vw, 1.75rem);
+    font-style: normal;
+    letter-spacing: 0.4em;
+  }
+
+  .premio-title-year::before,
+  .premio-title-year::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--oro-400));
+    transform-origin: right;
+  }
+
+  .premio-title-year::after {
+    background: linear-gradient(90deg, var(--oro-400), transparent);
+    transform-origin: left;
+  }
+
+  .premio-step-num {
+    width: 1.75rem;
+    flex-shrink: 0;
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 800;
+    font-style: italic;
+    line-height: 1;
+  }
+
+  .premio-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(239 191 71 / 0.55), transparent);
+  }
+
+  /* Dorado metálico. Sin soporte de background-clip queda el dorado plano; en
+     modo de alto contraste, el color del sistema. El tono más oscuro del
+     degradado (#c48a17) da 6.5:1 sobre --oro-ink. */
+  .premio-gold-text {
+    color: var(--oro-400);
+  }
+
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .premio-gold-text {
+      background-image: linear-gradient(
+        176deg,
+        #fff3c4 0%,
+        #f6d77c 30%,
+        #e9b230 55%,
+        #c48a17 72%,
+        #f3cf6a 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .premio-gold-text {
+      background: none;
+      color: CanvasText;
+    }
+  }
+
+  /* Entrada de los filetes del año: solo transform/opacity, una vez, y sin
+     movimiento si el usuario lo pidió. Sin animación, quedan dibujados. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (transform: scaleX(0)) {
+      .premio-title-year::before,
+      .premio-title-year::after {
+        animation-name: premio-rule-in;
+        animation-duration: 900ms;
+        animation-delay: 250ms;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        animation-fill-mode: both;
+      }
+    }
+  }
+
+  @keyframes premio-rule-in {
+    from {
+      transform: scaleX(0);
+      opacity: 0;
+    }
+  }
+</style>

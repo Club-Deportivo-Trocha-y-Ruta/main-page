@@ -1,0 +1,292 @@
+{
+  "slug": "premio-de-oro-2026",
+  "pollId": "oro-2026",
+  "published": true,
+  "title": "Premio Trocha y Ruta de Oro 2026",
+  "tagline": "Nuestros talentos, nuestro orgullo",
+  "opensAt": "2026-12-16T00:00:00-05:00",
+  "closesAt": "2026-12-31T23:59:59-05:00",
+  "candidates": [
+    {
+      "id": "isabel-quinones",
+      "firstName": "Isabel Cristhina",
+      "lastName": "Quiñones Batero",
+      "shortName": "Isabel Cristhina",
+      "category": "Prejuvenil",
+      "image": "isabel-quinones.webp",
+      "record": [
+        {
+          "competition": "Copa Valle",
+          "results": [
+            {
+              "medal": "oro",
+              "text": "1 medalla de oro en gymcana"
+            },
+            {
+              "medal": "bronce",
+              "text": "1 medalla de bronce"
+            },
+            {
+              "medal": "puesto",
+              "text": "4 medallas de 4.º puesto"
+            },
+            {
+              "medal": "puesto",
+              "text": "1 medalla de 5.º puesto"
+            },
+            {
+              "medal": "destacado",
+              "text": "4.º puesto en la general de la Copa Valle"
+            }
+          ]
+        },
+        {
+          "competition": "Copa Let's Go",
+          "results": [
+            {
+              "medal": "puesto",
+              "text": "1 medalla de 4.º puesto"
+            }
+          ]
+        },
+        {
+          "competition": "Campeonato Departamental",
+          "results": [
+            {
+              "medal": "oro",
+              "text": "Campeona en gymcana"
+            },
+            {
+              "medal": "plata",
+              "text": "1 medalla de plata en XCO"
+            }
+          ]
+        },
+        {
+          "competition": "Campeonato Nacional XCO",
+          "results": [
+            {
+              "medal": "puesto",
+              "text": "7.º puesto en gymcana"
+            },
+            {
+              "medal": "puesto",
+              "text": "11.º puesto"
+            }
+          ]
+        },
+        {
+          "competition": "Copa Beer Cup Downhill (DHI)",
+          "results": [
+            {
+              "medal": "puesto",
+              "text": "6.º puesto"
+            },
+            {
+              "medal": "puesto",
+              "text": "5.º puesto"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "samuel-ortiz",
+      "firstName": "Samuel",
+      "lastName": "Ortiz Valencia",
+      "shortName": "Samuel",
+      "category": "Prejuvenil",
+      "image": "samuel-ortiz.webp",
+      "record": [
+        {
+          "competition": "Copa Valle",
+          "results": [
+            {
+              "medal": "plata",
+              "text": "1 medalla de plata"
+            },
+            {
+              "medal": "plata",
+              "text": "2 medallas de plata"
+            },
+            {
+              "medal": "puesto",
+              "text": "2 medallas de 4.º puesto"
+            }
+          ]
+        },
+        {
+          "competition": "Copa Let's Go",
+          "results": [
+            {
+              "medal": "puesto",
+              "text": "1 medalla de 5.º puesto"
+            }
+          ]
+        },
+        {
+          "competition": "Copa Beer Cup Downhill (DHI)",
+          "results": [
+            {
+              "medal": "oro",
+              "text": "2 medallas de oro"
+            }
+          ]
+        },
+        {
+          "competition": "Clásica de Sonso · ciclismo de ruta",
+          "results": [
+            {
+              "medal": "bronce",
+              "text": "1 medalla de bronce en la cronoescalada"
+            },
+            {
+              "medal": "puesto",
+              "text": "4.º puesto en la etapa II"
+            },
+            {
+              "medal": "puesto",
+              "text": "4.º en la general"
+            }
+          ]
+        },
+        {
+          "competition": "Clásica de Roldanillo · ciclismo de ruta",
+          "results": [
+            {
+              "medal": "puesto",
+              "text": "4.º puesto en la etapa I (contrarreloj)"
+            },
+            {
+              "medal": "plata",
+              "text": "1 medalla de plata en la etapa II"
+            },
+            {
+              "medal": "destacado",
+              "text": "Subcampeón de la Clásica de Roldanillo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mariana-coronado",
+      "firstName": "Mariana",
+      "lastName": "Coronado Delgado",
+      "shortName": "Mariana",
+      "category": "Prejuvenil",
+      "image": "mariana-coronado.webp",
+      "record": [
+        {
+          "competition": "Copa Valle",
+          "results": [
+            {
+              "medal": "oro",
+              "text": "1 medalla de oro"
+            },
+            {
+              "medal": "plata",
+              "text": "4 medallas de plata"
+            },
+            {
+              "medal": "puesto",
+              "text": "1 medalla de 4.º puesto"
+            },
+            {
+              "medal": "destacado",
+              "text": "Bronce en la general de la Copa Valle"
+            }
+          ]
+        },
+        {
+          "competition": "Copa Let's Go",
+          "results": [
+            {
+              "medal": "plata",
+              "text": "1 medalla de plata"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "miguel-anaya",
+      "firstName": "Miguel Angel",
+      "lastName": "Anaya",
+      "shortName": "Miguel Angel",
+      "category": "Infantil",
+      "image": "miguel-anaya.webp",
+      "record": [
+        {
+          "competition": "Copa Valle",
+          "results": [
+            {
+              "medal": "plata",
+              "text": "2 medallas de plata"
+            },
+            {
+              "medal": "bronce",
+              "text": "1 medalla de bronce"
+            },
+            {
+              "medal": "puesto",
+              "text": "3 medallas de 5.º puesto"
+            },
+            {
+              "medal": "puesto",
+              "text": "1 medalla de 5.º puesto en gymcana"
+            },
+            {
+              "medal": "destacado",
+              "text": "Subcampeón de gymcana en la general de la Copa Valle"
+            },
+            {
+              "medal": "destacado",
+              "text": "5.º puesto en la general de la Copa Valle"
+            }
+          ]
+        },
+        {
+          "competition": "Campeonato Departamental",
+          "results": [
+            {
+              "medal": "plata",
+              "text": "1 medalla de plata en XCO"
+            },
+            {
+              "medal": "plata",
+              "text": "1 medalla de plata en gymcana"
+            }
+          ]
+        },
+        {
+          "competition": "Copa GW-Shimano Kids",
+          "results": [
+            {
+              "medal": "plata",
+              "text": "4 medallas de plata"
+            }
+          ]
+        },
+        {
+          "competition": "Campeonato Nacional XCO",
+          "results": [
+            {
+              "medal": "puesto",
+              "text": "1 medalla de 6.º puesto"
+            }
+          ]
+        },
+        {
+          "competition": "Gran Fondo de Nairo",
+          "results": [
+            {
+              "medal": "plata",
+              "text": "1 medalla de plata"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

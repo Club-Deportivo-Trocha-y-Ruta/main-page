@@ -1,0 +1,33 @@
+# API de la votación «Premio Trocha y Ruta de Oro».
+# Los métodos no permitidos los rechaza vote.php con JSON 405 (un bloqueo aquí
+# devolvería un 403 HTML de Apache y rompería el contrato; poll.json necesita GET).
+
+Options -Indexes
+
+# Nunca servir respaldos, bases locales ni registros si alguien los sube por error.
+<IfModule mod_authz_core.c>
+  <FilesMatch "\.(sql|sqlite|sqlite3|db|log|bak|php\.dist)$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+
+# La librería de verificación solo se incluye desde vote.php.
+<Files "google-id-token.php">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+</Files>
+
+# Sin caché: las respuestas del voto y las fechas de poll.json deben ser frescas.
+<IfModule mod_headers.c>
+  <FilesMatch "^(vote\.php|poll\.json)$">
+    Header set Cache-Control "no-store"
+    Header set X-Content-Type-Options "nosniff"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_expires.c>
+  <FilesMatch "^(vote\.php|poll\.json)$">
+    ExpiresActive Off
+  </FilesMatch>
+</IfModule>

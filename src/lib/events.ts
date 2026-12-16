@@ -34,6 +34,12 @@ export const EVENT_NAMES = [
   // Clic en una franja de la portada que lleva a otra página. `content_id` dice
   // a cuál («valida-yumbo-2026»).
   'home_promo_click',
+  // Votación del Premio de Oro (`/premio-de-oro-2026`). `content_id` es la etapa
+  // o el código de error («elegir», «google», «already_voted»…), NUNCA el
+  // candidato: los candidatos son menores y el voto es secreto.
+  'vote_start',
+  'vote_complete',
+  'vote_error',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];

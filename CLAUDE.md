@@ -106,6 +106,10 @@ Inventario de árboles: páginas en `src/pages/trocha-verde/` (índice, `[specie
 
 Las noticias son capítulos de la temporada (`src/lib/chronicle.ts` cruza evento ↔ crónica ↔ álbum). El markdown de las crónicas usa clases editoriales de `global.css` (`.stat-strip`, `.stat-callout`, `.pull-quote`, `.thread`, `.standings-board`, `.circuit-map`) y, desde v5, piezas propias por crónica (`.visit-card`, `.day-clock`, `.clock-stamp`, `.ledger`, `.check-sheet`, `.thanks-wall`; catálogo y markup en `.claude/agents/content-marketer.md`). Todas son CSS puro con `reveal` opt-in y estado final visible sin JS; el `<noscript>` de `noticias/[...slug].astro` las repara sin JS y hay que ampliarlo con cada pieza nueva. La general (`SeasonStandings` en `/noticias`) se calcula en `results.ts` desde `src/content/results/*.yml` (una válida + una categoría por archivo). `buildStandings()` suma todo lo que encuentra: en la carpeta solo puede haber **una temporada**.
 
+### Premio Trocha y Ruta de Oro (votación)
+
+`/premio-de-oro-2026` (island `GoldenAwardVote`, lógica pura en `src/lib/golden-award.ts`, datos en `src/data/premio-oro-2026/premio.json` con `premioSchema`). **Es el único backend del sitio**: `public/api/premio-oro/vote.php` + MySQL de Hostinger; la config con secretos vive en `/private/` (fuera de `public_html`, nunca en git) y `poll.json` lo genera el build desde el JSON. Un voto por cuenta de Google: el servidor verifica el ID token y guarda `HMAC(sub, pepper)` con índice único; nada de correo, nombre ni IP. `published` gobierna `noindex` y sitemap; la ventana `opensAt`/`closesAt` la aplica el PHP. Analítica `vote_*` sin el candidato. Instalación, pruebas y consultas en `scripts/premio-oro/README.md`.
+
 ## Testing
 
 | Proyecto | Archivos | Entorno | Notas |

@@ -792,3 +792,55 @@ export const validaDatosSchema = z.object({
     })
     .nullish(),
 });
+
+// ============================================================
+// PREMIO TROCHA Y RUTA DE ORO (`src/data/premio-oro-2026/premio.json`)
+// ============================================================
+//
+// Votación pública de fin de año: una cuenta de Google = un voto. El JSON
+// alimenta la página y, vía `/api/premio-oro/poll.json`, al endpoint PHP que
+// guarda los votos (lista cerrada de candidatos y ventana de fechas). Los
+// candidatos son menores: el palmarés se transcribe tal cual de las piezas
+// aprobadas por el club, sin adornos.
+
+export const premioResultadoSchema = z.object({
+  /** Ícono: medalla por metal, `puesto` para otros lugares, `destacado` para la general. */
+  medal: z.enum(['oro', 'plata', 'bronce', 'puesto', 'destacado']),
+  text: nonEmpty,
+});
+
+export const premioCandidatoSchema = z.object({
+  /** Va al endpoint y a la base: solo slug, nunca cambia una vez abierta la votación. */
+  id: z.string().regex(VALIDA_SLUG).max(48),
+  firstName: nonEmpty,
+  lastName: nonEmpty,
+  /** Cómo se le nombra en botones y mensajes («Votar por …»). */
+  shortName: nonEmpty,
+  category: nonEmpty,
+  /** Archivo en `src/assets/images/premio-oro-2026/`. */
+  image: z.string().regex(/^[a-z0-9-]+\.(webp|jpg|png)$/),
+  record: z
+    .array(z.object({ competition: nonEmpty, results: z.array(premioResultadoSchema).min(1) }))
+    .min(1),
+});
+
+export const premioSchema = z
+  .object({
+    slug: z.string().regex(VALIDA_SLUG),
+    /** Id de la votación en la base (`premio_votes.poll_id`). */
+    pollId: z.string().regex(VALIDA_SLUG).max(32),
+    /** Mientras es `false`, la página sale con `noindex` y fuera del sitemap. */
+    published: z.boolean(),
+    title: nonEmpty,
+    tagline: nonEmpty,
+    /** ISO 8601 con zona (`-05:00`): el servidor las aplica, la página solo las muestra. */
+    opensAt: z.iso.datetime({ offset: true }),
+    closesAt: z.iso.datetime({ offset: true }),
+    candidates: z.array(premioCandidatoSchema).min(2),
+  })
+  .refine((p) => Date.parse(p.opensAt) < Date.parse(p.closesAt), {
+    message: 'opensAt debe ser anterior a closesAt',
+  })
+  .refine((p) => new Set(p.candidates.map((c) => c.id)).size === p.candidates.length, {
+    message: 'Los ids de candidato deben ser únicos',
+  });

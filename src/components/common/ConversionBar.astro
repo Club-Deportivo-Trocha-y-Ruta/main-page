@@ -27,8 +27,9 @@ const pathname = Astro.url.pathname;
 // En la página de la válida, las familias de otros clubes recorren cientos de
 // fotos con la cabecera y la barra de filtros ya fijas: una tercera barra fija
 // se comía el 29 % de la pantalla, y la invitación a la clase de prueba ya va
-// en el cierre de esa página.
-const hiddenPaths = ['/contacto', '/inscripciones', '/copa-valle-yumbo-2026'];
+// en el cierre de esa página. En la votación del Premio de Oro, la island lleva
+// su propia hoja inferior (tu voto + Google): dos barras fijas abajo se tapaban.
+const hiddenPaths = ['/contacto', '/inscripciones', '/copa-valle-yumbo-2026', '/premio-de-oro-2026'];
 const isHidden = hiddenPaths.some((p) => pathname === p || pathname === p + '/');
 
 const whatsappHref = `${CONTACT.whatsapp}?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20el%20club`;
