@@ -38,6 +38,7 @@ import WhatsappShareButton from '@components/common/WhatsappShareButton.astro';
 import GoldenAwardVote from '@components/interactive/GoldenAwardVote.tsx';
 import { SITE } from '@lib/constants';
 import { formatColombiaDateTime, splitAwardTitle } from '@lib/golden-award';
+import ogCard from '@assets/images/premio-oro-2026/og-compartir.jpg';
 import { premioSchema } from '@lib/schemas';
 import premioJson from '../data/premio-oro-2026/premio.json';
 
@@ -93,12 +94,12 @@ const candidates = await Promise.all(
   }),
 );
 
-// Vista previa al compartir: la pieza del primer candidato del JSON, en JPEG
-// (el formato que todas las apps de mensajería muestran).
-const ogPiece = pieceFor(premio.candidates[0].image);
-const OG_WIDTH = 720;
-const og = await getImage({ src: ogPiece, width: OG_WIDTH, format: 'jpeg', quality: 76 });
-const ogHeight = Math.round((OG_WIDTH * ogPiece.height) / ogPiece.width);
+// Vista previa al compartir: tarjeta 1200×630 propia del premio (trofeo generado
+// con Gemini, sin personas, más el título), en JPEG, el formato que todas las
+// apps de mensajería muestran. No usa la pieza de un nominado para no favorecer a nadie.
+const OG_WIDTH = 1200;
+const og = await getImage({ src: ogCard, width: OG_WIDTH, format: 'jpeg', quality: 80 });
+const ogHeight = Math.round((OG_WIDTH * ogCard.height) / ogCard.width);
 
 const title = splitAwardTitle(premio.title);
 const closesLabel = formatColombiaDateTime(premio.closesAt);
@@ -108,7 +109,7 @@ const description =
   premio.candidates.length +
   ' nominados del Club Deportivo Trocha y Ruta: una cuenta de Google, un voto. La votación cierra el ' +
   closesLabel +
-  '.';
+  (closesLabel.endsWith('.') ? '' : '.');
 
 const steps = [
   { title: 'Elige', text: 'Toca la tarjeta de tu deportista.' },
