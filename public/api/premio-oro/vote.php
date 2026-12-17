@@ -180,6 +180,12 @@ try {
         ]
     );
     $stmt = $pdo->prepare('INSERT INTO premio_votes (poll_id, voter_hash, candidate) VALUES (?, ?, ?)');
+    // La verificación con Google y la conexión pueden tardar segundos: se vuelve
+    // a mirar la hora justo antes de insertar para que ningún voto entre después
+    // del cierre (cuando results.php ya pudo publicar el conteo).
+    if (new DateTimeImmutable('now', $utc) >= $closesAt) {
+        respond(403, false, 'closed');
+    }
     $stmt->execute([$poll['pollId'], $voterHash, $candidate]);
 } catch (PDOException $e) {
     if ((string) $e->getCode() === '23000') {

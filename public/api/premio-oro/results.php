@@ -85,7 +85,18 @@ if (
     respond(503, ['ok' => false, 'error' => 'unavailable'], NO_STORE);
 }
 
-// 5. Conteo agregado
+// 5. Caché en archivo, junto a la config (fuera de public_html): tras el
+// cierre el conteo no cambia, así que se consulta MySQL una vez y se sirve el
+// archivo. Así un ?x=aleatorio no abre conexiones y el resultado sobrevive al
+// borrado de premio_votes. Solo se escribe 30 s después del cierre, para que
+// un INSERT que pasó la última comprobación de hora alcance a quedar contado.
+$cachePath = dirname($configPath) . '/premio-oro-results-' . $poll['pollId'] . '.json';
+$cached = is_file($cachePath) ? json_decode((string) file_get_contents($cachePath), true) : null;
+if (is_array($cached) && isset($cached['ok'], $cached['total'], $cached['results']) && $cached['ok'] === true) {
+    respond(200, $cached, ['Cache-Control: public, max-age=60']);
+}
+
+// 6. Conteo agregado
 try {
     $pdo = new PDO(
         $config['db_dsn'],
@@ -126,6 +137,14 @@ foreach ($counts as $id => $votes) {
     $total += $votes;
 }
 
+$payload = ['ok' => true, 'total' => $total, 'results' => $results];
+if ($now->getTimestamp() >= $closesAt->getTimestamp() + 30) {
+    $tmp = $cachePath . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    if (@file_put_contents($tmp, json_encode($payload, JSON_UNESCAPED_SLASHES)) !== false) {
+        @rename($tmp, $cachePath) || @unlink($tmp);
+    }
+}
+
 // Tras el cierre el conteo ya no cambia: una caché corta alivia la base si
 // muchos abren la página a la vez.
-respond(200, ['ok' => true, 'total' => $total, 'results' => $results], ['Cache-Control: public, max-age=60']);
+respond(200, $payload, ['Cache-Control: public, max-age=60']);
