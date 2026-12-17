@@ -13,7 +13,8 @@ export type PollStatus = 'upcoming' | 'open' | 'closed';
 export function pollStatus(now: Date, opensAt: string, closesAt: string): PollStatus {
   const t = now.getTime();
   if (t < Date.parse(opensAt)) return 'upcoming';
-  if (t > Date.parse(closesAt)) return 'closed';
+  // >= igual que vote.php: a la hora exacta ya está cerrada.
+  if (t >= Date.parse(closesAt)) return 'closed';
   return 'open';
 }
 
@@ -69,7 +70,7 @@ export function voteErrorMessage(code: VoteErrorCode): { title: string; body: st
     case 'not_open':
       return { title: 'La votación aún no abre', body: 'Vuelve cuando abra para dejar tu voto.', retry: false };
     case 'closed':
-      return { title: 'La votación cerró', body: 'Ya no se reciben votos. Los resultados se anuncian en la premiación.', retry: false };
+      return { title: 'La votación cerró', body: 'Ya no se reciben votos. Los resultados están en esta página.', retry: false };
     case 'invalid_token':
       return { title: 'No pudimos verificar tu cuenta', body: 'Inicia sesión con Google de nuevo para confirmar tu voto.', retry: true };
     case 'network':
@@ -207,4 +208,99 @@ export function initialPhase(input: {
   if (!input.hasClientId) return 'unavailable';
   if (input.inApp) return 'in-app';
   return 'open';
+}
+
+// ─── Cierre y resultados ───────────────────────────────────────────────────────
+
+/** Milisegundos que faltan para el cierre (0 si ya pasó o la fecha no es válida). */
+export function msUntilClose(now: Date, closesAt: string): number {
+  const ms = Date.parse(closesAt) - now.getTime();
+  return Number.isFinite(ms) && ms > 0 ? ms : 0;
+}
+
+/** «0:59», «12:05»: lo que muestra la cuenta regresiva del último minuto(s). */
+export function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+export type ResultsResponse =
+  | { kind: 'ready'; total: number; tally: Record<string, number> }
+  | { kind: 'not_closed' }
+  | { kind: 'error' };
+
+const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+
+/** Traduce la respuesta de `results.php`. Cualquier forma inesperada es `error`. */
+export function parseResultsResponse(status: number, body: unknown): ResultsResponse {
+  const data = (body && typeof body === 'object' ? body : {}) as {
+    ok?: unknown;
+    error?: unknown;
+    total?: unknown;
+    results?: unknown;
+  };
+  if (data.ok === false && data.error === 'not_closed') return { kind: 'not_closed' };
+  if (status !== 200 || data.ok !== true || !Array.isArray(data.results)) return { kind: 'error' };
+  const tally: Record<string, number> = {};
+  for (const row of data.results) {
+    const r = (row && typeof row === 'object' ? row : {}) as { candidate?: unknown; votes?: unknown };
+    if (typeof r.candidate !== 'string' || !isCount(r.votes)) return { kind: 'error' };
+    tally[r.candidate] = r.votes;
+  }
+  const total = Object.values(tally).reduce((a, b) => a + b, 0);
+  return { kind: 'ready', total, tally };
+}
+
+export interface RankedRow<T extends { id: string }> {
+  candidate: T;
+  votes: number;
+  /** Porcentaje con un decimal (0 si no hay votos). */
+  percent: number;
+  /** Puesto con empates compartidos: 1, 1, 3… */
+  position: number;
+  isWinner: boolean;
+}
+
+export interface RankedResults<T extends { id: string }> {
+  rows: RankedRow<T>[];
+  winners: RankedRow<T>[];
+  total: number;
+}
+
+/**
+ * Ordena por votos (descendente). Los empates comparten puesto y, para pintar,
+ * conservan el orden de `premio.json` (sort estable). Sin votos no hay ganador.
+ */
+export function rankResults<T extends { id: string }>(
+  tally: Record<string, number>,
+  candidates: readonly T[],
+): RankedResults<T> {
+  const base = candidates.map((c) => ({ candidate: c, votes: tally[c.id] ?? 0 }));
+  const total = base.reduce((a, r) => a + r.votes, 0);
+  const sorted = [...base].sort((a, b) => b.votes - a.votes);
+  const top = sorted[0]?.votes ?? 0;
+  const rows = sorted.map((r) => ({
+    ...r,
+    percent: total > 0 ? Math.round((r.votes / total) * 1000) / 10 : 0,
+    position: 1 + sorted.filter((o) => o.votes > r.votes).length,
+    isWinner: total > 0 && r.votes === top,
+  }));
+  return { rows, winners: rows.filter((r) => r.isWinner), total };
+}
+
+/** «1.º», «2.º»… */
+export function ordinal(n: number): string {
+  return n + '.º';
+}
+
+/** «28,3 %» con coma decimal de Colombia. */
+export function formatPercent(p: number): string {
+  return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 }).format(p) + ' %';
+}
+
+/** «1 voto» / «41 votos». */
+export function votesLabel(n: number): string {
+  return new Intl.NumberFormat('es-CO').format(n) + (n === 1 ? ' voto' : ' votos');
 }

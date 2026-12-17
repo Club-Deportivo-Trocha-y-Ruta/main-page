@@ -72,3 +72,15 @@ curl -s -X POST -H "$J" -H "Origin: $H" -d '{"candidate":"<id-de-poll.json>","cr
 - `409 already_voted` y `200`: requieren un ID token real; votar dos veces desde la página con la misma cuenta.
 - `503 unavailable`: renombrar temporalmente la config o `poll.json`. También se devuelve si Google no responde.
 - `500 server_error`: error de base de datos; revisar el `error_log` del hosting (solo registra clase y código, sin datos personales).
+
+## Resultados (`results.php`)
+
+`GET /api/premio-oro/results.php`. La hora la decide el servidor con `closesAt` de `poll.json`:
+
+- Antes del cierre: `403 {"ok":false,"error":"not_closed"}` con `Cache-Control: no-store`, **sin consultar la base** (los conteos parciales nunca salen).
+- Después: `200 {"ok":true,"total":N,"results":[{"candidate":"id","votes":n},…]}` con todos los candidatos de `poll.json` (los de cero votos incluidos) y `Cache-Control: public, max-age=60`. Solo agregados: nada de hashes ni fechas.
+- Errores: `405` (otro método), `503 unavailable` (sin `poll.json` o sin config), `500 server_error` (base; el detalle va al `error_log`).
+
+La island `GoldenAwardVote` cierra sola a la hora exacta (intervalo que sobrevive a pestañas en segundo plano), monta `GoldenAwardResults` y lo consulta; si recibe `not_closed` porque el reloj del visitante va adelantado, reintenta cada 3 s.
+
+Prueba rápida en producción: `curl -i https://clubdeportivotrochayruta.org/api/premio-oro/results.php`. El total debe coincidir con `SELECT COUNT(*) FROM premio_votes WHERE poll_id='oro-2026';`.

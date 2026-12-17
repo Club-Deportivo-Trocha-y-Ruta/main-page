@@ -19,6 +19,7 @@ Options -Indexes
 </Files>
 
 # Sin caché: las respuestas del voto y las fechas de poll.json deben ser frescas.
+# results.php fija su propio Cache-Control (no-store antes del cierre, 60 s después).
 <IfModule mod_headers.c>
   <FilesMatch "^(vote\.php|poll\.json)$">
     Header set Cache-Control "no-store"

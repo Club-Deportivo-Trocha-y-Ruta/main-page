@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { PUBLIC_GOOGLE_CLIENT_ID } from 'astro:env/client';
 import SuccessConfetti from './SuccessConfetti';
+import GoldenAwardResults from './GoldenAwardResults';
 import {
   chromeIntentUrl,
   competitionsLabel,
   formatColombiaDateTime,
+  formatCountdown,
   initialPhase,
+  msUntilClose,
   isAndroid,
   isInAppBrowser,
   MEDAL_LABELS,
@@ -291,6 +294,8 @@ export default function GoldenAwardVote({
   const [currentUrl, setCurrentUrl] = useState(pageUrl);
   const [copyState, setCopyState] = useState<'idle' | 'ok' | 'fail'>('idle');
   const [focusRequest, setFocusRequest] = useState(0);
+  /** Milisegundos al cierre, solo en el último minuto (null antes). */
+  const [remaining, setRemaining] = useState<number | null>(null);
 
   const selectedRef = useRef<string | null>(null);
   const startedRef = useRef(false);
@@ -352,6 +357,53 @@ export default function GoldenAwardVote({
     };
     // Solo al montar: las props vienen del build y no cambian.
   }, []);
+
+  // Cierre en vivo: a la hora exacta la página deja de ofrecer el voto y pasa
+  // a los resultados sin recargar. Un intervalo (y no un solo setTimeout)
+  // porque los navegadores congelan los temporizadores en pestañas de fondo;
+  // al volver, el siguiente tic lo corrige. Un voto en vuelo manda: se espera
+  // la respuesta del servidor. Tras un éxito se deja ver la confirmación un
+  // momento antes de pasar a los resultados.
+  useEffect(() => {
+    if (phase === 'init' || phase === 'upcoming' || phase === 'closed') return;
+    let successTimer = 0;
+    const tick = () => {
+      const ms = msUntilClose(new Date(), closesAt);
+      setRemaining(ms > 0 && ms <= 60_000 ? ms : null);
+      if (ms > 0) return;
+      const current = phaseRef.current;
+      if (current === 'submitting') return;
+      window.clearInterval(interval);
+      if (current === 'success') {
+        successTimer = window.setTimeout(() => closeNow(), 3500);
+      } else {
+        closeNow();
+      }
+    };
+    const interval = window.setInterval(tick, 500);
+    tick();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', tick);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(successTimer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pageshow', tick);
+    };
+  }, [phase, closesAt]);
+
+  function closeNow() {
+    if (!mountedRef.current) return;
+    selectedRef.current = null;
+    setSelectedId(null);
+    setErrorCode(null);
+    setRemaining(null);
+    setPhase('closed');
+    setAnnouncement('La votación cerró. Estamos contando los votos.');
+  }
 
   // Foco al titular del estado nuevo (éxito, error o respuesta del servidor).
   // El desplazamiento lo hace el bloque que lo contiene, con scroll-margin para
@@ -659,6 +711,22 @@ export default function GoldenAwardVote({
       icon = 'live';
       heading = 'Votación abierta';
       body = 'Toca la tarjeta de tu deportista. Cierra el ' + closesLabel.replace(/\.?$/, '.');
+      if (remaining !== null) {
+        heading = 'Último minuto para votar';
+        extra = (
+          <p className="mt-3 flex items-baseline gap-3 sm:ml-13">
+            <span className="text-sm font-bold tracking-[0.18em] text-(--oro-300) uppercase">
+              Cierra en
+            </span>
+            <span
+              key={formatCountdown(remaining)}
+              className="premio-tick premio-gold-text font-display text-4xl font-extrabold tabular-nums italic"
+            >
+              {formatCountdown(remaining)}
+            </span>
+          </p>
+        );
+      }
     } else if (phase === 'upcoming') {
       icon = 'clock';
       heading = 'La votación abre el ' + formatColombiaDateTime(opensAt);
@@ -675,7 +743,8 @@ export default function GoldenAwardVote({
       icon = 'check';
       heading = votedName ? 'Ya votaste por ' + votedName : 'Ya votaste';
       body =
-        '¡Gracias por apoyar a nuestros deportistas! Los resultados se anuncian en la premiación.';
+        '¡Gracias por apoyar a nuestros deportistas! Los resultados aparecen aquí al cierre: ' +
+        closesLabel.replace(/\.?$/, '.');
       extra = (
         <div className="mt-4 flex flex-col gap-3 sm:ml-13 sm:flex-row sm:items-center">
           <a
@@ -869,7 +938,9 @@ export default function GoldenAwardVote({
             ¡Gracias! Tu voto por <span className="text-(--oro-300)">{selected.shortName}</span>{' '}
             quedó registrado
           </h3>
-          <p className="mt-4 text-lg text-white/85">Los resultados se anuncian en la premiación.</p>
+          <p className="mt-4 text-lg text-white/85">
+            Los resultados aparecen en esta página al cierre: {closesLabel.replace(/\.?$/, '.')}
+          </p>
           <a
             href={whatsappHref}
             target="_blank"
@@ -880,6 +951,23 @@ export default function GoldenAwardVote({
             Invitar por WhatsApp
           </a>
         </div>
+        {liveRegion}
+      </div>
+    );
+  }
+
+  // Cerrada: la revelación de resultados reemplaza a la votación.
+  if (phase === 'closed') {
+    return (
+      <div className="premio-vote">
+        <GoldenAwardResults
+          candidates={candidates}
+          closesAt={closesAt}
+          title={title}
+          pageUrl={pageUrl}
+          votedName={votedName}
+          onAnnounce={setAnnouncement}
+        />
         {liveRegion}
       </div>
     );

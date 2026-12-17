@@ -14,6 +14,13 @@ import {
   pollStatus,
   voteErrorMessage,
   votedStorageKey,
+  formatCountdown,
+  formatPercent,
+  msUntilClose,
+  ordinal,
+  parseResultsResponse,
+  rankResults,
+  votesLabel,
 } from '../golden-award';
 import { premioSchema } from '../schemas';
 import premioJson from '../../data/premio-oro-2026/premio.json';
@@ -25,7 +32,8 @@ describe('pollStatus', () => {
   it('distingue antes, durante y después', () => {
     expect(pollStatus(new Date('2026-12-16T23:59:59-05:00'), OPEN, CLOSE)).toBe('upcoming');
     expect(pollStatus(new Date(OPEN), OPEN, CLOSE)).toBe('open');
-    expect(pollStatus(new Date(CLOSE), OPEN, CLOSE)).toBe('open');
+    expect(pollStatus(new Date(Date.parse(CLOSE) - 1), OPEN, CLOSE)).toBe('open');
+    expect(pollStatus(new Date(CLOSE), OPEN, CLOSE)).toBe('closed');
     expect(pollStatus(new Date('2027-01-01T00:00:00-05:00'), OPEN, CLOSE)).toBe('closed');
   });
 });
@@ -145,5 +153,75 @@ describe('initialPhase', () => {
     expect(initialPhase({ ...base, hasClientId: false, inApp: true })).toBe('unavailable');
     expect(initialPhase({ ...base, inApp: true })).toBe('in-app');
     expect(initialPhase(base)).toBe('open');
+  });
+});
+
+describe('msUntilClose y formatCountdown', () => {
+  it('cuenta lo que falta y nunca es negativo', () => {
+    expect(msUntilClose(new Date(Date.parse(CLOSE) - 5000), CLOSE)).toBe(5000);
+    expect(msUntilClose(new Date(Date.parse(CLOSE) + 5000), CLOSE)).toBe(0);
+    expect(msUntilClose(new Date(), 'no-es-fecha')).toBe(0);
+  });
+  it('formatea m:ss redondeando hacia arriba', () => {
+    expect(formatCountdown(59_001)).toBe('1:00');
+    expect(formatCountdown(59_000)).toBe('0:59');
+    expect(formatCountdown(0)).toBe('0:00');
+    expect(formatCountdown(725_000)).toBe('12:05');
+  });
+});
+
+describe('parseResultsResponse', () => {
+  it('lee los conteos', () => {
+    expect(
+      parseResultsResponse(200, {
+        ok: true,
+        total: 3,
+        results: [
+          { candidate: 'a', votes: 2 },
+          { candidate: 'b', votes: 1 },
+        ],
+      }),
+    ).toEqual({ kind: 'ready', total: 3, tally: { a: 2, b: 1 } });
+  });
+  it('reconoce not_closed y rechaza formas raras', () => {
+    expect(parseResultsResponse(403, { ok: false, error: 'not_closed' })).toEqual({ kind: 'not_closed' });
+    expect(parseResultsResponse(500, { ok: false, error: 'server_error' })).toEqual({ kind: 'error' });
+    expect(parseResultsResponse(200, { ok: true, results: [{ candidate: 'a', votes: -1 }] })).toEqual({ kind: 'error' });
+    expect(parseResultsResponse(200, { ok: true, results: [{ candidate: 'a', votes: 1.5 }] })).toEqual({ kind: 'error' });
+    expect(parseResultsResponse(200, null)).toEqual({ kind: 'error' });
+  });
+});
+
+describe('rankResults', () => {
+  const cs = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  it('ordena, calcula porcentajes y comparte puestos en empate', () => {
+    const r = rankResults({ a: 3, b: 5, c: 5, d: 0 }, cs);
+    expect(r.total).toBe(13);
+    expect(r.rows.map((x) => [x.candidate.id, x.position])).toEqual([
+      ['b', 1],
+      ['c', 1],
+      ['a', 3],
+      ['d', 4],
+    ]);
+    expect(r.winners.map((x) => x.candidate.id)).toEqual(['b', 'c']);
+    expect(r.rows[0].percent).toBe(38.5);
+  });
+  it('sin votos no hay ganador', () => {
+    const r = rankResults({}, cs);
+    expect(r.total).toBe(0);
+    expect(r.winners).toEqual([]);
+    expect(r.rows.every((x) => x.percent === 0 && x.position === 1)).toBe(true);
+  });
+  it('ignora ids que no son candidatos', () => {
+    expect(rankResults({ a: 1, intruso: 9 }, cs).total).toBe(1);
+  });
+});
+
+describe('etiquetas de resultados', () => {
+  it('formatea en es-CO', () => {
+    expect(ordinal(2)).toBe('2.º');
+    expect(votesLabel(1)).toBe('1 voto');
+    expect(votesLabel(1234)).toBe('1.234 votos');
+    expect(formatPercent(28.3)).toBe('28,3 %');
   });
 });

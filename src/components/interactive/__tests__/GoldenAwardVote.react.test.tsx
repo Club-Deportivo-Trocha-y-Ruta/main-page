@@ -220,11 +220,113 @@ describe('GoldenAwardVote', () => {
     );
   });
 
-  it('con la ventana cerrada lo dice y deja ver las tarjetas sin votar', async () => {
+  // ─── Cierre y resultados ──────────────────────────────────────────────────
+
+  const RESULTS_OK = {
+    ok: true,
+    total: 10,
+    results: [
+      { candidate: 'ana-uno', votes: 2 },
+      { candidate: 'beto-dos', votes: 5 },
+      { candidate: 'caro-tres', votes: 3 },
+    ],
+  };
+
+  it('con la ventana cerrada muestra los resultados ordenados, sin votación', async () => {
+    const fetchMock = stubFetch(() => jsonResponse(200, RESULTS_OK));
+    const { container } = renderVote({ opensAt: LONG_AGO, closesAt: PAST });
+    const heading = await screen.findByRole('heading', {
+      name: 'Y el Premio Trocha y Ruta de Oro 2026 es para…',
+    });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe('/api/premio-oro/results.php');
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.getByAltText('Beto Dos Prueba, pieza del Premio de Oro')).toBeInTheDocument();
+    const rows = within(screen.getByRole('list', { name: 'Clasificación' })).getAllByRole(
+      'listitem',
+    );
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringContaining('2.º puesto: Carolina, 3 votos, 30 %'),
+      expect.stringContaining('3.º puesto: Ana María, 2 votos, 20 %'),
+    ]);
+    expect(screen.getByText(/en total/)).toHaveTextContent('10 votos en total');
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(/1\.º puesto: Beto, 5 votos, 50 %/),
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('en empate lo dice y muestra a los dos en el primer lugar', async () => {
+    stubFetch(() =>
+      jsonResponse(200, {
+        ok: true,
+        total: 8,
+        results: [
+          { candidate: 'ana-uno', votes: 4 },
+          { candidate: 'beto-dos', votes: 4 },
+          { candidate: 'caro-tres', votes: 0 },
+        ],
+      }),
+    );
     renderVote({ opensAt: LONG_AGO, closesAt: PAST });
-    expect(await screen.findByRole('heading', { name: 'La votación cerró' })).toBeInTheDocument();
-    expect(screen.getAllByRole('radio')).toHaveLength(3);
-    screen.getAllByRole('radio').forEach((r) => expect(r).toBeDisabled());
+    expect(
+      await screen.findByRole('heading', { name: /Empate en el primer lugar/ }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByAltText('Ana María Uno Prueba, pieza del Premio de Oro'),
+    ).toBeInTheDocument();
+    expect(screen.getByAltText('Beto Dos Prueba, pieza del Premio de Oro')).toBeInTheDocument();
+  });
+
+  it('si el servidor aún no cierra, reintenta hasta tener resultados', async () => {
+    let calls = 0;
+    const fetchMock = stubFetch(() => {
+      calls += 1;
+      return calls === 1
+        ? jsonResponse(403, { ok: false, error: 'not_closed' })
+        : jsonResponse(200, RESULTS_OK);
+    });
+    renderVote({ opensAt: LONG_AGO, closesAt: PAST });
+    expect(
+      await screen.findByRole(
+        'heading',
+        { name: 'Y el Premio Trocha y Ruta de Oro 2026 es para…' },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('si falla la red ofrece reintentar', async () => {
+    const user = userEvent.setup();
+    let fail = true;
+    stubFetch(() => (fail ? Promise.reject(new Error('offline')) : jsonResponse(200, RESULTS_OK)));
+    renderVote({ opensAt: LONG_AGO, closesAt: PAST });
+    expect(
+      await screen.findByRole('heading', { name: 'No pudimos traer los resultados' }),
+    ).toBeInTheDocument();
+    fail = false;
+    await user.click(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Y el Premio Trocha y Ruta de Oro 2026 es para…' }),
+    ).toBeInTheDocument();
+  });
+
+  it('a la hora de cierre pasa sola de la votación a los resultados', async () => {
+    stubFetch(() => jsonResponse(200, RESULTS_OK));
+    renderVote({ closesAt: new Date(Date.now() + 1500).toISOString() });
+    expect(
+      await screen.findByRole('heading', { name: 'Último minuto para votar' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Cierra en')).toBeInTheDocument();
+    expect(
+      await screen.findByRole(
+        'heading',
+        { name: 'Y el Premio Trocha y Ruta de Oro 2026 es para…' },
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
   });
 
   it('antes de abrir anuncia cuándo abre', async () => {
@@ -308,7 +410,7 @@ describe('GoldenAwardVote', () => {
       name: '¡Gracias! Tu voto por Carolina quedó registrado',
     });
     await waitFor(() => expect(heading).toHaveFocus());
-    expect(screen.getByText('Los resultados se anuncian en la premiación.')).toBeInTheDocument();
+    expect(screen.getByText(/Los resultados aparecen en esta página al cierre/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Invitar por WhatsApp/ })).toHaveAttribute(
       'href',
       expect.stringMatching(/^https:\/\/wa\.me\/\?text=/),
