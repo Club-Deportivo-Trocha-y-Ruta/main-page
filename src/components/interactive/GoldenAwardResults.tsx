@@ -248,7 +248,10 @@ export default function GoldenAwardResults({
             </button>
           </>
         ) : (
-          <div className="premio-shuffle mt-8 flex justify-center gap-3 sm:gap-5" aria-hidden="true">
+          <div
+            className="premio-shuffle mt-8 flex justify-center gap-3 sm:gap-5"
+            aria-hidden="true"
+          >
             {candidates.map((c, i) => (
               <img
                 key={c.id}
@@ -296,10 +299,7 @@ export default function GoldenAwardResults({
 
       {ranked.total > 0 && (
         <div className="relative mt-10">
-          <div
-            className={cx('premio-winner-glow', winnerShown && 'is-on')}
-            aria-hidden="true"
-          />
+          <div className={cx('premio-winner-glow', winnerShown && 'is-on')} aria-hidden="true" />
           {!winnerShown && (
             <div
               className={cx(
@@ -308,7 +308,9 @@ export default function GoldenAwardResults({
               )}
               aria-hidden="true"
             >
-              <span className="premio-gold-text font-display text-7xl font-extrabold italic">?</span>
+              <span className="premio-gold-text font-display inline-block pr-[0.18em] pl-[0.05em] text-7xl font-extrabold italic">
+                ?
+              </span>
             </div>
           )}
           {winnerShown && (
@@ -320,12 +322,7 @@ export default function GoldenAwardResults({
             >
               <SuccessConfetti key={replay} />
               {ranked.winners.map((w) => (
-                <WinnerCard
-                  key={w.candidate.id}
-                  row={w}
-                  animate={animate}
-                  active={winnerShown}
-                />
+                <WinnerCard key={w.candidate.id} row={w} animate={animate} active={winnerShown} />
               ))}
             </div>
           )}
@@ -359,12 +356,17 @@ export default function GoldenAwardResults({
         )}
       >
         <p className="text-white/80">
-          <strong className="text-white">{votesLabel(ranked.total)}</strong> en total · una
-          cuenta de Google, un voto · cerró el {closesLabel}
+          <strong className="text-white">{votesLabel(ranked.total)}</strong> en total · una cuenta
+          de Google, un voto · cerró el {closesLabel}
         </p>
         {votedName && <p className="mt-1 text-sm text-(--oro-200)">Tu voto fue por {votedName}.</p>}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={WHATSAPP_CLASS}>
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={WHATSAPP_CLASS}
+          >
             Compartir resultados
           </a>
           {animate && ranked.total > 0 && (
@@ -405,13 +407,13 @@ function WinnerCard({
           alt={c.firstName + ' ' + c.lastName + ', pieza del Premio de Oro'}
           className="block aspect-[2/3] w-full object-cover"
         />
-        <span className="absolute top-3 left-3 grid size-12 place-items-center rounded-full bg-(--oro-400) font-display text-lg font-extrabold text-(--oro-ink) italic shadow-lg ring-2 ring-(--oro-ink)">
+        <span className="font-display absolute top-3 left-3 grid size-12 place-items-center rounded-full bg-(--oro-400) text-lg font-extrabold text-(--oro-ink) italic shadow-lg ring-2 ring-(--oro-ink)">
           {ordinal(row.position)}
         </span>
       </div>
       <p className="font-display mt-5 leading-[0.95] font-extrabold uppercase italic">
         <span className="block text-2xl text-white sm:text-3xl">{c.firstName}</span>
-        <span className="premio-gold-text block text-2xl sm:text-3xl">{c.lastName}</span>
+        <span className="premio-gold-text block pr-[0.1em] text-2xl sm:text-3xl">{c.lastName}</span>
       </p>
       <p className="mt-2 text-xs font-bold tracking-[0.18em] text-(--oro-200) uppercase">
         {c.category}
@@ -462,7 +464,7 @@ function ResultRow({
       />
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline justify-between gap-3" aria-hidden="true">
-          <span className="font-display truncate text-lg font-extrabold text-white uppercase italic">
+          <span className="font-display min-w-0 pr-[0.1em] text-base leading-tight font-extrabold text-balance text-white uppercase italic sm:text-lg">
             {c.firstName} <span className="text-(--oro-300)">{c.lastName}</span>
           </span>
           <span className="shrink-0 text-sm text-white/85 tabular-nums">
