@@ -37,7 +37,7 @@ import SectionIntro from '@components/editorial/SectionIntro.astro';
 import WhatsappShareButton from '@components/common/WhatsappShareButton.astro';
 import GoldenAwardVote from '@components/interactive/GoldenAwardVote.tsx';
 import { SITE } from '@lib/constants';
-import { formatColombiaDateTime, splitAwardTitle } from '@lib/golden-award';
+import { formatColombiaDateTime, pollStatus, splitAwardTitle } from '@lib/golden-award';
 import ogCard from '@assets/images/premio-oro-2026/og-compartir.jpg';
 import { premioSchema } from '@lib/schemas';
 import premioJson from '../data/premio-oro-2026/premio.json';
@@ -103,8 +103,17 @@ const ogHeight = Math.round((OG_WIDTH * ogCard.height) / ogCard.width);
 
 const title = splitAwardTitle(premio.title);
 const closesLabel = formatColombiaDateTime(premio.closesAt);
-const description =
-  premio.tagline +
+// Se evalúa en el build: una página construida después del cierre ya no explica
+// cómo votar y solo deja los resultados (la island los muestra con la fase closed).
+const isClosed = pollStatus(new Date(), premio.opensAt, premio.closesAt) === 'closed';
+const description = isClosed
+  ? premio.tagline +
+    '. Resultados oficiales de la votación del ' +
+    premio.title +
+    ' entre los ' +
+    premio.candidates.length +
+    ' nominados del Club Deportivo Trocha y Ruta.'
+  : premio.tagline +
   '. Vota por uno de los ' +
   premio.candidates.length +
   ' nominados del Club Deportivo Trocha y Ruta: una cuenta de Google, un voto. La votación cierra el ' +
@@ -138,8 +147,13 @@ const steps = [
     >
       <div class="premio-streaks sda-parallax-slow" aria-hidden="true"></div>
 
-      <div class="grid gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:gap-16">
-        <div>
+      <div
+        class:list={[
+          'grid gap-10',
+          !isClosed && 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:gap-16',
+        ]}
+      >
+        <div class:list={[isClosed && 'premio-hero-centered']}>
           <h1 id="premio-titulo" class="premio-title">
             {
               title.eyebrow && (
@@ -162,6 +176,8 @@ const steps = [
           </p>
         </div>
 
+        {
+          !isClosed && (
         <aside
           aria-labelledby="premio-como"
           class="rounded-[1.75rem] border border-white/12 bg-white/[0.04] p-5 backdrop-blur-sm sm:p-7"
@@ -195,14 +211,19 @@ const steps = [
             <span class="text-sm">Hora de Colombia</span>
           </p>
         </aside>
+          )
+        }
       </div>
 
       <div class="premio-divider my-12 md:my-16" aria-hidden="true"></div>
 
       <noscript>
         <p class="mb-6 rounded-3xl border-2 border-(--oro-400) p-5 text-white">
-          Para votar necesitas activar JavaScript en tu navegador. Sin él puedes ver a los
-          nominados, pero no confirmar tu voto con Google.
+          {
+            isClosed
+              ? 'Para ver los resultados de la votación necesitas activar JavaScript en tu navegador.'
+              : 'Para votar necesitas activar JavaScript en tu navegador. Sin él puedes ver a los nominados, pero no confirmar tu voto con Google.'
+          }
         </p>
       </noscript>
 
@@ -349,6 +370,20 @@ const steps = [
   .premio-title-year::after {
     background: linear-gradient(90deg, var(--oro-400), transparent);
     transform-origin: left;
+  }
+
+  /* Con la votación cerrada no hay columna de pasos: la apertura se centra
+     sobre los resultados. */
+  .premio-hero-centered {
+    text-align: center;
+  }
+
+  .premio-hero-centered .premio-title-eyebrow {
+    justify-content: center;
+  }
+
+  .premio-hero-centered .premio-title-year {
+    margin-inline: auto;
   }
 
   .premio-step-num {

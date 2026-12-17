@@ -40,12 +40,17 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
-    // En `npm run dev` no hay PHP: el voto se reenvía a un servidor local
-    // (`php -S localhost:8080 -t public`, ver scripts/premio-oro/README.md).
-    // Solo afecta al servidor de desarrollo; el build no lo usa.
+    // En `npm run dev` no hay PHP: el voto y los resultados se reenvían a un
+    // servidor local (`php -S localhost:8080 -t public`, ver
+    // scripts/premio-oro/README.md) o al que diga PREMIO_ORO_DEV_API (p. ej. el
+    // sitio publicado, para ver los resultados reales). Solo afecta al servidor
+    // de desarrollo; el build no lo usa.
     server: {
       proxy: {
-        '/api/premio-oro/vote.php': process.env.PREMIO_ORO_DEV_API ?? 'http://localhost:8080',
+        '^/api/premio-oro/(vote|results)\\.php': {
+          target: process.env.PREMIO_ORO_DEV_API ?? 'http://localhost:8080',
+          changeOrigin: true,
+        },
       },
     },
   },
