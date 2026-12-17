@@ -312,6 +312,20 @@ describe('GoldenAwardVote', () => {
     ).toBeInTheDocument();
   });
 
+  it('en los últimos 15 minutos muestra la cuenta regresiva', async () => {
+    renderVote({ closesAt: new Date(Date.now() + 10 * 60_000).toISOString() });
+    expect(
+      await screen.findByRole('heading', { name: 'Últimos minutos para votar' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^(10:00|9:5\d)$/)).toBeInTheDocument();
+  });
+
+  it('a más de 15 minutos del cierre no hay cuenta regresiva', async () => {
+    renderVote({ closesAt: new Date(Date.now() + 16 * 60_000).toISOString() });
+    await waitForOpen();
+    expect(screen.queryByText('Cierra en')).not.toBeInTheDocument();
+  });
+
   it('a la hora de cierre pasa sola de la votación a los resultados', async () => {
     stubFetch(() => jsonResponse(200, RESULTS_OK));
     renderVote({ closesAt: new Date(Date.now() + 1500).toISOString() });

@@ -52,6 +52,8 @@ import { shareUrl } from '@lib/utm';
 // overflow-hidden (la página usa SectionShell con scrollDriven).
 
 const VOTE_ENDPOINT = '/api/premio-oro/vote.php';
+/** Desde cuándo se muestra la cuenta regresiva en la placa: los últimos 15 minutos. */
+const COUNTDOWN_MS = 15 * 60_000;
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
 const POLICY_HREF = '/politica-de-tratamiento-de-datos';
 
@@ -294,7 +296,7 @@ export default function GoldenAwardVote({
   const [currentUrl, setCurrentUrl] = useState(pageUrl);
   const [copyState, setCopyState] = useState<'idle' | 'ok' | 'fail'>('idle');
   const [focusRequest, setFocusRequest] = useState(0);
-  /** Milisegundos al cierre, solo en el último minuto (null antes). */
+  /** Milisegundos al cierre, solo en los últimos COUNTDOWN_MS (null antes). */
   const [remaining, setRemaining] = useState<number | null>(null);
 
   const selectedRef = useRef<string | null>(null);
@@ -369,7 +371,7 @@ export default function GoldenAwardVote({
     let successTimer = 0;
     const tick = () => {
       const ms = msUntilClose(new Date(), closesAt);
-      setRemaining(ms > 0 && ms <= 60_000 ? ms : null);
+      setRemaining(ms > 0 && ms <= COUNTDOWN_MS ? ms : null);
       if (ms > 0) return;
       const current = phaseRef.current;
       if (current === 'submitting') return;
@@ -712,7 +714,7 @@ export default function GoldenAwardVote({
       heading = 'Votación abierta';
       body = 'Toca la tarjeta de tu deportista. Cierra el ' + closesLabel.replace(/\.?$/, '.');
       if (remaining !== null) {
-        heading = 'Último minuto para votar';
+        heading = remaining <= 60_000 ? 'Último minuto para votar' : 'Últimos minutos para votar';
         extra = (
           <p className="mt-3 flex items-baseline gap-3 sm:ml-13">
             <span className="text-sm font-bold tracking-[0.18em] text-(--oro-300) uppercase">
